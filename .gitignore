@@ -1,0 +1,10 @@
+node_modules
+.next
+.env
+.env.local
+data/pglite
+*.tsbuildinfo
+next-env.d.ts
+.open-next
+.wrangler
+.dev.vars
