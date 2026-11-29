@@ -96,7 +96,7 @@ export default function Dashboard() {
                 <div className="d-ico">{f.level === "stop" ? "■" : "◆"}</div>
                 <div>
                   <div className="d-title">{f.name} <span className={`pill ${f.level}`} style={{ marginLeft: 4 }}>{FLAG_LABEL[f.level]}</span> <span className="tiny">· {f.owner_name}</span></div>
-                  <div className="d-body">{String(f.reason).replace(/Rs ?/g, "₹")}.{f.action && <> <strong style={{ color: "var(--text)", fontWeight: 600 }}>Rule:</strong> {f.action}.</>}</div>
+                  <div className="d-body">{String(f.reason).replace(/^Rs per/, "Cost per").replace(/Rs ?/g, "₹")}.{f.action && <> <strong style={{ color: "var(--text)", fontWeight: 600 }}>Rule:</strong> {f.action}.</>}</div>
                 </div>
                 <div className="d-act">
                   <button className="small" onClick={() => ask(`Diagnose ${f.name}: why is it flagged ${f.level}, and what should we do?`)}>Why?</button>
