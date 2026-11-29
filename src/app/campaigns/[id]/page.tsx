@@ -30,7 +30,7 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
   );
   return (
     <div>
-      <div className="row" style={{ justifyContent: "space-between", marginBottom: 12 }}>
+      <div className="page-head">
         <div><Link href="/campaigns" className="small">← Campaigns</Link><h1>{data.campaign.name}</h1><div className="muted small">{id} · {data.campaign.channel} · data as of {list?.snapshot}</div></div>
         <div className="row">
           <button onClick={() => ask(`Diagnose ${data.campaign.name}: how is it doing against its thresholds, where is its bottleneck, and what should we do?`)}>Ask the analyst</button>
@@ -126,10 +126,10 @@ export default function CampaignPage({ params }: { params: Promise<{ id: string 
                       <td key={k} className="num">{e ? <input type="number" style={{ width: 90 }} value={e[k]} onChange={(ev) => setEdit({ ...edit, [a.id]: { ...e, [k]: ev.target.value } })} /> : k === "spend_inr" ? inr(a[k]) : num(a[k])}</td>
                     ))}
                     <td><span className="tag">{a.source}</span>{a.note && <div className="tiny">{a.note}</div>}</td>
-                    <td className="row">
+                    <td><div className="row">
                       {e ? (<><button className="small primary" onClick={() => run(async () => { await api(`/api/activity/${a.id}`, { method: "PATCH", json: e }); setEdit({ ...edit, [a.id]: undefined }); }, "Row saved")}>Save</button><button className="small" onClick={() => setEdit({ ...edit, [a.id]: undefined })}>Cancel</button></>)
                         : (<><button className="small" onClick={() => setEdit({ ...edit, [a.id]: { ...a } })}>Edit</button><button className="small danger" onClick={() => run(() => api(`/api/activity/${a.id}`, { method: "DELETE" }), "Row deleted")}>Delete</button></>)}
-                    </td>
+                    </div></td>
                   </tr>
                 );
               })}

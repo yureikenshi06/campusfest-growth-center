@@ -8,12 +8,11 @@ export default function DataPage() {
   if (!data) return <div className="muted">Loading…</div>;
   return (
     <div>
-      <h1>Data &amp; changes</h1>
-      <div className="muted small" style={{ marginBottom: 12 }}>How the numbers are built, what was excluded, and every edit made in the app.</div>
+      <div className="page-head"><div><h1>Data &amp; changes</h1><div className="muted small">How the numbers are built, what was excluded, and every edit made in the app.</div></div></div>
       <div className="grid g2">
         <div className="card">
           <h2>Cleaning rules (applied live, in every query)</h2>
-          <ul className="small">
+          <ul className="small" style={{ paddingLeft: 18, margin: 0, display: "grid", gap: 6 }}>
             <li>Only <strong>external</strong> people count. Internal, staff and test identities are excluded from every target metric.</li>
             <li>Import-retry copies (same stable ID) are removed when the data is loaded.</li>
             <li>Registration status = the <strong>latest version</strong> per registration as of the snapshot. A new status is not a new person.</li>
@@ -25,8 +24,8 @@ export default function DataPage() {
         </div>
         <div className="card">
           <h2>Excluded at {data.snapshot}</h2>
-          <table className="small"><thead><tr><th>Person type</th><th className="num">People</th><th className="num">Registrations</th><th className="num">Admitted</th></tr></thead>
-            <tbody>{data.exclusions.by_person_type.map((r: any) => <tr key={r.person_type}><td>{r.person_type}{r.person_type === "external" ? " (counted)" : " (excluded)"}</td><td className="num">{num(r.people)}</td><td className="num">{num(r.registrations)}</td><td className="num">{num(r.admitted)}</td></tr>)}</tbody></table>
+          <div className="table-wrap"><table className="small"><thead><tr><th>Person type</th><th className="num">People</th><th className="num">Registrations</th><th className="num">Admitted</th></tr></thead>
+            <tbody>{data.exclusions.by_person_type.map((r: any) => <tr key={r.person_type}><td>{r.person_type}{r.person_type === "external" ? " (counted)" : " (excluded)"}</td><td className="num">{num(r.people)}</td><td className="num">{num(r.registrations)}</td><td className="num">{num(r.admitted)}</td></tr>)}</tbody></table></div>
           <div className="small" style={{ marginTop: 8 }}>External check-in rows: {num(data.exclusions.checkin_rows.valid_rows)} valid (admitted + verified), {num(data.exclusions.checkin_rows.not_valid_rows)} denied/pending/unverified.</div>
           <h3 style={{ marginTop: 12 }}>Not in the data</h3>
           <div className="small muted">Reasons for no-shows or cancellations, demographics, college names, the 2025 city, ticket prices or revenue, per-campaign budgets, ad-level detail, unique reach, walk-in acquisition cost, 2026 actuals. The analyst says so when asked.</div>

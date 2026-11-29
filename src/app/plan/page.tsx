@@ -58,8 +58,7 @@ export default function Plan() {
   const cname = (id: string | null) => (id ? data.campaigns.find((c: any) => c.id === id)?.name ?? id : "Default (any campaign)");
   return (
     <div>
-      <h1>Plan &amp; rules</h1>
-      <div className="muted small" style={{ marginBottom: 12 }}>Targets, decision thresholds and model assumptions live in the database. Edit them here and every flag, projection and analyst answer changes with them.</div>
+      <div className="page-head"><div><h1>Plan &amp; rules</h1><div className="muted small">Targets, decision thresholds and model assumptions live in the database. Edit them here and every flag, projection and analyst answer changes with them.</div></div></div>
       {msg && <div className="alert small" style={{ marginBottom: 10 }}>{msg}</div>}
       <Planner />
 
@@ -69,7 +68,7 @@ export default function Plan() {
           <thead><tr><th>Version</th><th>Effective from</th><th className="num">Identified</th><th className="num">Registrations</th><th className="num">Attendees</th><th className="num">Budget</th><th>Source</th><th /></tr></thead>
           <tbody>{data.targets.map((t: any) => (
             <tr key={t.id}><td><strong>{t.name}</strong>{t.notes && <div className="tiny">{t.notes}</div>}</td><td>{t.effective_at}</td><td className="num">{num(t.identified_goal)}</td><td className="num">{num(t.registration_goal)}</td><td className="num">{num(t.attendee_goal)}</td><td className="num">{inr(t.budget_inr)}</td><td><span className="tag">{t.origin === "dataset" ? "dataset" : "plan"}</span></td>
-              <td className="row"><button className="small" onClick={() => setTv({ ...t, effective_at: t.effective_at.slice(0, 10) })}>Edit</button>{t.origin !== "dataset" && <button className="small danger" onClick={() => save({ type: "delete_target", id: t.id }, "Target version deleted")}>Delete</button>}</td></tr>
+              <td><div className="row"><button className="small" onClick={() => setTv({ ...t, effective_at: t.effective_at.slice(0, 10) })}>Edit</button>{t.origin !== "dataset" && <button className="small danger" onClick={() => save({ type: "delete_target", id: t.id }, "Target version deleted")}>Delete</button>}</div></td></tr>
           ))}</tbody>
         </table></div>
         {tv && (

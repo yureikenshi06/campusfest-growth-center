@@ -18,7 +18,7 @@ export default function TaskForm({ initial, onClose }: { initial: TaskDraft; onC
     } catch (e: any) { setErr(e.message); }
   };
   return (
-    <div role="dialog" aria-modal style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.35)", zIndex: 60, display: "grid", placeItems: "center", padding: 16 }} onClick={onClose}>
+    <div role="dialog" aria-modal className="modal" onClick={onClose}>
       <div className="card" style={{ width: 560, maxWidth: "100%" }} onClick={(e) => e.stopPropagation()}>
         <h2>{t.id ? "Edit task" : "New task"}</h2>
         <div className="list">

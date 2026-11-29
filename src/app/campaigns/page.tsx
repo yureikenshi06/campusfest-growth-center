@@ -22,7 +22,7 @@ export default function Campaigns() {
   if (error) return <div className="card err">{error}</div>;
   return (
     <div>
-      <div className="row" style={{ justifyContent: "space-between", marginBottom: 12 }}>
+      <div className="page-head">
         <div><h1>Campaigns</h1><div className="muted small">Create, edit, pause or stop campaigns. Every change recomputes the dashboard, flags and the analyst's answers.</div></div>
         <button className="primary" onClick={() => setForm({ name: "", channel: "referrals", status: "planned" })}>+ New campaign</button>
       </div>

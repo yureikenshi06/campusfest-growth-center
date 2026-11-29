@@ -3,6 +3,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { api, useApp } from "./AppContext";
 import { md } from "./md";
 import { inr } from "@/lib/format";
+import { IcClose, IcSend, IcSpark } from "./icons";
 
 type Proposal = { id: string; kind: string; preview: any; rationale: string; status: string; result?: any; error?: string };
 type Msg = { role: "user" | "bot"; text: string; proposals?: Proposal[]; tools?: { name: string; args: any }[]; error?: boolean };
@@ -36,7 +37,7 @@ function ProposalCard({ p, onDone }: { p: Proposal; onDone: (p: Proposal, note: 
   const rows: [string, any][] = Object.entries(v).filter(([k]) => !["owner_id", "campaign_id", "task_id"].includes(k) || p.kind !== "create_task");
   return (
     <div className="proposal">
-      <div className="row"><strong>{KIND_LABEL[p.kind] ?? p.kind}</strong><span className="tag ai">proposed by AI</span></div>
+      <div className="row" style={{ justifyContent: "space-between" }}><strong>{KIND_LABEL[p.kind] ?? p.kind}</strong><span className="tag ai">Proposed by AI · needs your OK</span></div>
       <dl>
         {rows.map(([k, val]) => (
           <Fragment key={k}><dt>{k.replace(/_/g, " ")}</dt><dd style={{ margin: 0 }}>{k.includes("budget") ? inr(Number(val)) : String(val ?? "—")}</dd></Fragment>
@@ -108,21 +109,23 @@ export default function Chat() {
   return (
     <aside className="chat" aria-label="AI growth analyst">
       <div className="chat-head">
-        <strong>AI growth analyst</strong>
-        <span className="tiny">as of {snapshot ?? meta?.bounds.max}</span>
+        <div className="chat-avatar"><IcSpark /></div>
+        <div className="chat-title"><b>Growth analyst</b><span>Live data as of {snapshot ?? meta?.bounds.max}</span></div>
         <div className="spacer" />
-        <button className="small" onClick={reset} title="Start a new conversation">New chat</button>
-        <button className="small" onClick={() => setChatOpen(false)} aria-label="Close">✕</button>
+        <button className="small ghost" onClick={reset} title="Start a new conversation">New chat</button>
+        <button className="small ghost" onClick={() => setChatOpen(false)} aria-label="Close" style={{ padding: 6 }}><IcClose width={16} height={16} /></button>
       </div>
       <div className="chat-body" ref={body}>
         {meta && !meta.ai_enabled && (
           <div className="alert change small">The analyst needs a Gemini API key. Add <code>GEMINI_API_KEY</code> to <code>.env.local</code> and restart. See the README.</div>
         )}
         {!msgs.length && (
-          <>
-            <div className="muted small">Ask about performance, bottlenecks, what to scale or stop, or what-ifs. Answers are computed from the live database, and tasks are only created after you confirm.</div>
+          <div className="chat-empty">
+            <div className="big"><IcSpark /></div>
+            <h4>Ask about your growth numbers</h4>
+            <div className="muted small">Every answer is computed from the live database with tool calls. Tasks are only created after you confirm.</div>
             <div className="suggest">{SUGGEST.map((s) => <button key={s} onClick={() => send(s)}>{s}</button>)}</div>
-          </>
+          </div>
         )}
         {msgs.map((m, i) => (
           <div key={i} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -139,12 +142,15 @@ export default function Chat() {
             ))}
           </div>
         ))}
-        {busy && <div className="msg bot muted">Analysing the live data…</div>}
+        {busy && <div className="msg bot muted" aria-live="polite"><span className="typing"><i /><i /><i /></span> <span className="small" style={{ marginLeft: 6 }}>Querying the live data…</span></div>}
       </div>
       <form className="chat-input" onSubmit={(e) => { e.preventDefault(); send(input); }}>
-        <textarea value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask the analyst…" rows={2}
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); } }} />
-        <button className="primary" disabled={busy || !input.trim()}>Send</button>
+        <div className="box">
+          <textarea value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask about campaigns, targets, what-ifs…" rows={1}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); } }} />
+          <button className="primary" disabled={busy || !input.trim()} aria-label="Send"><IcSend width={16} height={16} /></button>
+        </div>
+        <div className="hint">Answers are labelled [Data], [Model] or [Assumption]. Enter to send.</div>
       </form>
     </aside>
   );

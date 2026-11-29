@@ -20,7 +20,7 @@ export default function Tasks() {
     (!filter.owner || t.owner_id === filter.owner) && (!filter.campaign || t.campaign_id === filter.campaign));
   return (
     <div>
-      <div className="row" style={{ justifyContent: "space-between", marginBottom: 12 }}>
+      <div className="page-head">
         <div><h1>Tasks &amp; action items</h1><div className="muted small">Owners, deadlines and status. Tasks the analyst proposes appear here after you confirm them (tagged AI).</div></div>
         <button className="primary" onClick={() => setDraft({})}>+ New task</button>
       </div>
@@ -44,7 +44,7 @@ export default function Tasks() {
                   <td><input type="date" value={t.due_date ?? ""} onChange={(e) => patch(t.id, { due_date: e.target.value })} />{overdue && <div className="err tiny">Overdue</div>}</td>
                   <td><select value={t.priority} onChange={(e) => patch(t.id, { priority: e.target.value })}>{["high", "medium", "low"].map((p) => <option key={p}>{p}</option>)}</select></td>
                   <td><select value={t.status} onChange={(e) => patch(t.id, { status: e.target.value })}>{STATUSES.map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}</select></td>
-                  <td className="row"><button className="small" onClick={() => setDraft(t)}>Edit</button><button className="small danger" onClick={async () => { await api(`/api/tasks/${t.id}`, { method: "DELETE" }); bump(); }}>Delete</button></td>
+                  <td><div className="row"><button className="small" onClick={() => setDraft(t)}>Edit</button><button className="small danger" onClick={async () => { await api(`/api/tasks/${t.id}`, { method: "DELETE" }); bump(); }}>Delete</button></div></td>
                 </tr>
               );
             })}
