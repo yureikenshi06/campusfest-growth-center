@@ -6,6 +6,8 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
+  // Keep variables added in the Cloudflare dashboard when a new build deploys.
+  "keep_vars": true,
   // Secrets (set with `npx wrangler secret put NAME` or in the dashboard): DATABASE_URL, GEMINI_API_KEY
   "vars": { "GEMINI_MODEL": "gemini-3.5-flash-lite" }
 }
