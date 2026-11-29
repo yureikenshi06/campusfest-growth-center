@@ -63,17 +63,13 @@ async function makePostgres(url: string, max: number, viaHyperdrive = false): Pr
   return { db: wrap(sql), end: () => sql.end({ timeout: 5 }) };
 }
 
-async function seedLoader() {
-  const { nodeLoader } = await import("./seed");
-  if (!isWorkers) return nodeLoader;
-  // Workers has no filesystem: the seed CSVs ship as static assets (public/seed) and are read through the ASSETS binding.
+/** Workers has no filesystem: the seeded database ships as one static asset (public/seed/snapshot.json, built by cf:build). */
+async function workersSnapshot(): Promise<string> {
   const { getCloudflareContext } = await import("@opennextjs/cloudflare");
   const env = getCloudflareContext().env as any;
-  return async (name: string) => {
-    const r = await env.ASSETS.fetch(new Request(`https://assets.local/seed/${name}.csv`));
-    if (!r.ok) throw new Error(`Seed file ${name}.csv missing from the deployment (${r.status})`);
-    return r.text();
-  };
+  const r = await env.ASSETS.fetch(new Request("https://assets.local/seed/snapshot.json"));
+  if (!r.ok) throw new Error(`seed/snapshot.json missing from the deployment (${r.status}); build with npm run cf:build`);
+  return r.text();
 }
 
 /** Creates the schema and loads the dataset if the database is empty. Serialised with an advisory lock, so parallel first requests can't race. */
@@ -88,8 +84,13 @@ async function prepare(db: Db) {
       await t.exec(SCHEMA_SQL);
       const [{ n }] = await t.query<{ n: number }>("select count(*)::int as n from campaigns");
       if (n === 0) {
-        const { seed } = await import("./seed");
-        await seed(t, await seedLoader());
+        if (isWorkers) {
+          const { loadSnapshot } = await import("./snapshot");
+          await loadSnapshot(t, await workersSnapshot());
+        } else {
+          const { seed } = await import("./seed");
+          await seed(t);
+        }
       }
     });
   } else {

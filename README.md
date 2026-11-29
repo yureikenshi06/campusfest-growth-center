@@ -28,7 +28,7 @@ No database setup is needed locally. With `DATABASE_URL` empty, the app runs **P
 
 ## Deploy (Supabase + Cloudflare Workers, both on free plans)
 
-The app runs on Cloudflare Workers through [OpenNext](https://opennext.js.org/cloudflare), with Supabase Postgres as the database. On Workers, each request opens one database connection and closes it at the end, because Workers can't share a connection between requests. **On the first request to an empty database, the app creates the tables and loads the dataset itself.** The seed CSVs ship as static assets, and an advisory lock stops parallel first requests from loading the data twice.
+The app runs on Cloudflare Workers through [OpenNext](https://opennext.js.org/cloudflare), with Supabase Postgres as the database. On Workers, each request opens one database connection and closes it at the end, because Workers can't share a connection between requests. **On the first request to an empty database, the app creates the tables and loads the dataset itself.** `npm run cf:build` packs the seeded database into one static asset (`public/seed/snapshot.json`), which the Worker loads with a single fetch and five SQL statements, so the first request stays within the Workers subrequest and CPU limits. An advisory lock stops parallel first requests from loading the data twice.
 
 1. **Supabase:** create a project. Click **Connect** (top bar) → **Transaction pooler**, copy the URI (port 6543) and put your database password into it. URL-encode special characters in the password, for example `&` becomes `%26` and `)` becomes `%29`. That URI is your `DATABASE_URL`.
 2. **Cloudflare**, either way works:
