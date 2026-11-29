@@ -44,10 +44,10 @@ async function makePglite(): Promise<Db> {
   return wrap(pg);
 }
 
-async function makePostgres(url: string, max: number): Promise<{ db: Db; end: () => Promise<void> }> {
+async function makePostgres(url: string, max: number, viaHyperdrive = false): Promise<{ db: Db; end: () => Promise<void> }> {
   const postgres = (await import("postgres")).default;
-  const local = /localhost|127\.0\.0\.1/.test(url);
-  const sql = postgres(url, { prepare: false, max, idle_timeout: 20, connect_timeout: 15, onnotice: () => {}, ssl: local ? false : "require" });
+  const local = (/localhost|127\.0\.0\.1/.test(url) && process.env.PGSSL !== "require") || viaHyperdrive;
+  const sql = postgres(url, { prepare: false, max, idle_timeout: 20, connect_timeout: 15, onnotice: () => {}, fetch_types: !viaHyperdrive, ssl: local ? false : "require" });
   const wrap = (c: any): Db => ({
     kind: "postgres",
     async query(text, params = []) {
@@ -99,14 +99,25 @@ async function prepare(db: Db) {
   return db;
 }
 
+/** On Workers, prefer a Hyperdrive binding (Cloudflare's pooled, TLS-terminating proxy) and fall back to DATABASE_URL. */
+async function workersUrl(): Promise<{ url: string; hyperdrive: boolean }> {
+  try {
+    const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+    const hd = (getCloudflareContext().env as any)?.HYPERDRIVE;
+    if (hd?.connectionString) return { url: hd.connectionString, hyperdrive: true };
+  } catch {}
+  if (!process.env.DATABASE_URL) throw new Error("No database configured: add a HYPERDRIVE binding or a DATABASE_URL secret.");
+  return { url: process.env.DATABASE_URL, hyperdrive: false };
+}
+
 export function getDb(): Promise<Db> {
   const url = process.env.DATABASE_URL;
   if (isWorkers) {
-    if (!url) return Promise.reject(new Error("DATABASE_URL is not set for this Cloudflare deployment."));
     const store = als.getStore();
-    if (!store) return makePostgres(url, 1).then((c) => prepare(c.db)); // outside a request wrapper (should not happen)
+    const open = (max: number) => workersUrl().then((w) => makePostgres(w.url, max, w.hyperdrive));
+    if (!store) return open(1).then((c) => prepare(c.db)); // outside a request wrapper (should not happen)
     if (!store.db) {
-      store.db = makePostgres(url, 4).then((c) => {
+      store.db = open(4).then((c) => {
         store.end = c.end;
         return prepare(c.db);
       });

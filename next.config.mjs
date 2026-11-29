@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  serverExternalPackages: ["@electric-sql/pglite"],
+  serverExternalPackages: ["@electric-sql/pglite", "postgres"],
   outputFileTracingIncludes: { "/**": ["./data/seed/**"] },
 };
 export default nextConfig;
