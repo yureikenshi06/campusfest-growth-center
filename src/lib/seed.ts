@@ -1,13 +1,21 @@
-import fs from "node:fs";
-import path from "node:path";
 import Papa from "papaparse";
 import type { Db } from "./db";
 
+/** Returns the text of data/seed/<name>.csv. Node reads the file; Cloudflare Workers fetches it from the static assets. */
+export type SeedLoader = (name: string) => Promise<string>;
+
+export const nodeLoader: SeedLoader = async (name) => {
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  return fs.readFileSync(path.join(process.cwd(), "data", "seed", `${name}.csv`), "utf8");
+};
+
+let cache: Record<string, Record<string, string>[]> = {};
 function csv(name: string): Record<string, string>[] {
-  const p = path.join(process.cwd(), "data", "seed", `${name}.csv`);
-  const r = Papa.parse<Record<string, string>>(fs.readFileSync(p, "utf8"), { header: true, skipEmptyLines: true });
-  return r.data;
+  if (!cache[name]) throw new Error(`seed file ${name} not loaded`);
+  return cache[name];
 }
+const FILES = ["event", "campaigns", "daily", "people", "interactions", "registrations", "history", "checkins", "targets"];
 const nz = (v: string | undefined) => (v === undefined || v === "" ? null : v);
 
 async function bulk(db: Db, table: string, cols: string[], rows: unknown[][]) {
@@ -33,7 +41,9 @@ const CAMPAIGN_DEFAULTS: Record<string, { showup: number; maxMult: number; minSp
   C07: { showup: 0.8919, maxMult: 2.0, minSpend: 0 },
 };
 
-export async function seed(db: Db) {
+export async function seed(db: Db, load: SeedLoader = nodeLoader) {
+  cache = {};
+  for (const f of FILES) cache[f] = Papa.parse<Record<string, string>>(await load(f), { header: true, skipEmptyLines: true }).data;
   const ev = csv("event")[0];
   await db.query(
     `insert into event(id,name,history_start,history_end,starts_at,ends_at,timezone,currency) values (1,$1,$2,$3,$4,$5,$6,$7) on conflict (id) do nothing`,

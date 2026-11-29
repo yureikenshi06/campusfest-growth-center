@@ -9,10 +9,11 @@
     "seed": "tsx scripts/seed.ts",
     "verify": "tsx scripts/verify.ts",
     "test:chat-tools": "tsx scripts/test-tools.ts",
-    "cf:build": "opennextjs-cloudflare build",
-    "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
-    "schema": "python3 -c \"import json;s=open('src/lib/schema.sql').read();open('src/lib/schema.ts','w').write('// Generated from schema.sql (embedded so it also works on Cloudflare Workers, which has no filesystem).\\nexport const SCHEMA_SQL = '+json.dumps(s)+';\\n')\""
+    "cf:build": "npm run copy-seed && opennextjs-cloudflare build",
+    "cf:preview": "npm run cf:build && opennextjs-cloudflare preview",
+    "cf:deploy": "npm run cf:build && opennextjs-cloudflare deploy",
+    "schema": "python3 -c \"import json;s=open('src/lib/schema.sql').read();open('src/lib/schema.ts','w').write('// Generated from schema.sql (embedded so it also works on Cloudflare Workers, which has no filesystem).\\nexport const SCHEMA_SQL = '+json.dumps(s)+';\\n')\"",
+    "copy-seed": "node -e \"require('fs').cpSync('data/seed','public/seed',{recursive:true})\""
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.8",

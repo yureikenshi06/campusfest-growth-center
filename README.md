@@ -28,19 +28,20 @@ No database setup is needed locally. With `DATABASE_URL` empty, the app runs **P
 
 ## Deploy (Supabase + Cloudflare Workers, both on free plans)
 
-The app runs on Cloudflare Workers through [OpenNext](https://opennext.js.org/cloudflare), with Supabase Postgres as the database. On Workers, each request opens one database connection and closes it at the end, because Workers can't share a connection between requests.
+The app runs on Cloudflare Workers through [OpenNext](https://opennext.js.org/cloudflare), with Supabase Postgres as the database. On Workers, each request opens one database connection and closes it at the end, because Workers can't share a connection between requests. **On the first request to an empty database, the app creates the tables and loads the dataset itself.** The seed CSVs ship as static assets, and an advisory lock stops parallel first requests from loading the data twice.
 
-1. **Supabase:** create a project. Under **Connect** (top bar) → **Transaction pooler**, copy the URI (port 6543) and put your database password into it. That URI is your `DATABASE_URL`.
-2. **Load the data once from your machine:** `DATABASE_URL="<that URI>" npm run seed`. This creates the tables and loads the dataset. Workers has no filesystem, so it can't seed itself.
-3. **Cloudflare:**
-   ```bash
-   npx wrangler login                       # opens the browser once
-   npx wrangler secret put DATABASE_URL     # paste the Supabase URI
-   npx wrangler secret put GEMINI_API_KEY   # paste the Gemini key
-   npm run cf:deploy                        # builds with OpenNext and deploys
-   ```
-   It prints a `https://campusfest-growth-center.<your-subdomain>.workers.dev` link. You can also use the dashboard: Workers & Pages → Create → Import a repository. Set the build command to `npx opennextjs-cloudflare build` and the deploy command to `npx opennextjs-cloudflare deploy`, and add the two secrets under Settings → Variables and secrets.
-4. **Optional local check of the Workers build:** put `DATABASE_URL` and `GEMINI_API_KEY` into `.dev.vars` (it's git-ignored), then run `npm run cf:preview`.
+1. **Supabase:** create a project. Click **Connect** (top bar) → **Transaction pooler**, copy the URI (port 6543) and put your database password into it. URL-encode special characters in the password, for example `&` becomes `%26` and `)` becomes `%29`. That URI is your `DATABASE_URL`.
+2. **Cloudflare**, either way works:
+   - **From the dashboard:** go to Workers & Pages → Create → Import a repository, and pick this repo. Set the build command to `npm run cf:build` and the deploy command to `npx opennextjs-cloudflare deploy`. Add `DATABASE_URL` and `GEMINI_API_KEY` as secrets under Settings → Variables and secrets, then deploy. Every later push to `main` redeploys.
+   - **From a terminal:**
+     ```bash
+     npx wrangler login                       # or set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
+     npx wrangler secret put DATABASE_URL
+     npx wrangler secret put GEMINI_API_KEY
+     npm run cf:deploy
+     ```
+3. Open `https://campusfest-growth-center.<your-subdomain>.workers.dev`. The first load takes a few seconds while it loads the data.
+4. **Optional local check of the Workers build:** put `DATABASE_URL` and `GEMINI_API_KEY` into `.dev.vars` (it's git-ignored), then run `npm run cf:preview`. `DATABASE_URL=... npm run seed -- --reset` resets a database to the original data from your machine.
 
 The same SQL runs on PGlite, local Postgres and Supabase, since all three are PostgreSQL. `src/lib/db.ts` is the only file that knows which one is in use. If you edit `src/lib/schema.sql`, run `npm run schema` to regenerate the embedded copy in `src/lib/schema.ts`.
 

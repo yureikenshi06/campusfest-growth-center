@@ -63,14 +63,37 @@ async function makePostgres(url: string, max: number): Promise<{ db: Db; end: ()
   return { db: wrap(sql), end: () => sql.end({ timeout: 5 }) };
 }
 
+async function seedLoader() {
+  const { nodeLoader } = await import("./seed");
+  if (!isWorkers) return nodeLoader;
+  // Workers has no filesystem: the seed CSVs ship as static assets (public/seed) and are read through the ASSETS binding.
+  const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+  const env = getCloudflareContext().env as any;
+  return async (name: string) => {
+    const r = await env.ASSETS.fetch(new Request(`https://assets.local/seed/${name}.csv`));
+    if (!r.ok) throw new Error(`Seed file ${name}.csv missing from the deployment (${r.status})`);
+    return r.text();
+  };
+}
+
+/** Creates the schema and loads the dataset if the database is empty. Serialised with an advisory lock, so parallel first requests can't race. */
 async function prepare(db: Db) {
   if (g.__cfReady) return db;
-  await db.exec(SCHEMA_SQL);
-  const [{ n }] = await db.query<{ n: number }>("select count(*)::int as n from campaigns");
-  if (n === 0) {
-    if (isWorkers) throw new Error("The database is empty. Load it once from your computer with: DATABASE_URL=... npm run seed");
-    const { seed } = await import("./seed");
-    await seed(db);
+  const ready = await db.query<{ ok: boolean }>("select to_regclass('public.event') is not null and exists(select 1 from pg_tables where tablename='campaigns') as ok").catch(() => [{ ok: false }]);
+  let populated = false;
+  if (ready[0]?.ok) populated = (await db.query<{ n: number }>("select count(*)::int as n from campaigns"))[0].n > 0;
+  if (!populated) {
+    await db.tx(async (t) => {
+      await t.query("select pg_advisory_xact_lock(724211)");
+      await t.exec(SCHEMA_SQL);
+      const [{ n }] = await t.query<{ n: number }>("select count(*)::int as n from campaigns");
+      if (n === 0) {
+        const { seed } = await import("./seed");
+        await seed(t, await seedLoader());
+      }
+    });
+  } else {
+    await db.exec(SCHEMA_SQL); // adds any new tables; cheap no-op otherwise
   }
   g.__cfReady = true;
   return db;
