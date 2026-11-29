@@ -14,6 +14,13 @@ export async function GET() {
       const hd = (getCloudflareContext().env as any)?.HYPERDRIVE;
       if (hd?.connectionString) { url = hd.connectionString; via = "HYPERDRIVE"; }
     } catch {}
+    // Names only (never values), to spot a missing or misspelled secret.
+    let bindings: string[] = [];
+    try {
+      const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+      bindings = Object.keys(getCloudflareContext().env as any).sort();
+    } catch {}
+    steps.env_names = { bindings, process_env_has: ["DATABASE_URL", "GEMINI_API_KEY", "GEMINI_MODEL"].filter((k) => !!process.env[k]) };
     if (!url) return NextResponse.json({ ok: false, error: "no database configured" });
     const u = new URL(url);
     steps.target = { via, host: u.hostname, port: u.port || "5432", user_has_project_ref: u.username.includes("."), db: u.pathname.slice(1), params: [...u.searchParams.keys()] };
