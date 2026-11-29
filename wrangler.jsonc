@@ -6,7 +6,8 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "25a93bba4f42448d8f6daafd1c7c026b" }],
+  // localConnectionString is only for local emulation (wrangler dev / build tooling); the deployed Worker uses the Hyperdrive config.
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "25a93bba4f42448d8f6daafd1c7c026b", "localConnectionString": "postgres://postgres@localhost:5432/postgres" }],
   // Keep variables added in the Cloudflare dashboard when a new build deploys.
   "keep_vars": true,
   // Secrets (set with `npx wrangler secret put NAME` or in the dashboard): DATABASE_URL, GEMINI_API_KEY
